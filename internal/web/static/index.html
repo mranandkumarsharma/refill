@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refill</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Refill</h1>
+  <dl id="about"></dl>
+  <div class="demo" role="group" aria-label="Demo controls">
+    <button id="cancel">Someone cancels</button>
+    <button id="kill" class="danger">Kill the server</button>
+    <button id="reset">Start over</button>
+  </div>
+</header>
+<div id="down" role="status" hidden></div>
+<main>
+  <section id="manager" aria-label="You and Arya">
+    <div class="top"><h2>Arya</h2><p>Your AI hiring agent</p></div>
+    <div id="talk" class="scroll" aria-live="polite"></div>
+    <div id="ask"></div>
+    <form id="say">
+      <button type="button" id="mic" aria-pressed="false" data-mode="idle">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4Zm7-4a7 7 0 0 1-6 6.9V21h-2v-3.1A7 7 0 0 1 5 11h2a5 5 0 0 0 10 0h2Z"/></svg>
+        <span id="mictext">Leave a voice note</span>
+        <span id="wave" aria-hidden="true"></span>
+      </button>
+      <div class="typed">
+        <input id="text" autocomplete="off" maxlength="500" aria-label="Type to Arya" placeholder="Or type to Arya">
+        <button>Send</button>
+      </div>
+      <div class="opts">
+        <label>I speak <select id="tongue"><option value="en-IN">English</option><option value="hi-IN">Hindi</option></select></label>
+        <label><input type="checkbox" id="aloud"> Arya speaks</label>
+        <select id="voice" aria-label="Arya's voice" hidden></select>
+      </div>
+    </form>
+  </section>
+  <section id="middle" class="scroll">
+    <div class="request">
+      <div><h2 id="job"></h2><p id="terms"></p></div>
+      <button id="stop" hidden>Stop this request</button>
+    </div>
+    <div id="places"></div>
+    <div class="top"><h2>The bench</h2><p id="counts"></p></div>
+    <div id="bench"></div>
+    <div id="legend" role="group" aria-label="Show only"></div>
+    <h2 id="did" hidden>What Arya did</h2>
+    <ol id="events" class="scroll"></ol>
+  </section>
+  <section id="right" aria-label="Chats">
+    <div class="as" id="tabs" role="radiogroup" aria-label="Show">
+      <label><input type="radio" name="view" value="group" checked><span>Everyone</span></label>
+      <label><input type="radio" name="view" value="private"><span id="private">Private chats</span></label>
+    </div>
+    <div id="person" hidden><button id="back" aria-label="Back to all chats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="face"></span><div><h2 id="who"></h2><p id="whois"></p></div></div>
+    <div id="chat" class="scroll"></div>
+    <form id="post">
+      <label class="from">Write as <select id="poster"><option value="0">You, the manager</option></select></label>
+      <div class="typed">
+        <input id="line" autocomplete="off" maxlength="500" aria-label="Write to everyone">
+        <button class="go">Send</button>
+      </div>
+      <p id="posthint"></p>
+    </form>
+    <form id="write" hidden>
+      <div class="as" role="radiogroup" aria-label="Write as">
+        <label><input type="radio" name="as" value="them"><span id="them"></span></label>
+        <label><input type="radio" name="as" value="you"><span>You, the manager</span></label>
+      </div>
+      <div class="typed">
+        <input id="words" autocomplete="off" maxlength="500" aria-label="Write in this chat">
+        <button class="go">Send</button>
+      </div>
+      <p id="hint"></p>
+    </form>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

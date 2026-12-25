@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview room</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="room.css">
+</head>
+<body class="room">
+<header>
+  <h1>Refill</h1>
+  <p id="title">Interview room</p>
+  <div class="demo" id="demo" hidden>
+    <button id="copy">Copy their link</button>
+    <button id="both">Open their side here</button>
+  </div>
+</header>
+<div id="down" role="status" hidden></div>
+<div class="room-main">
+  <section class="call" aria-label="Video call">
+    <div id="stage">
+      <video id="them" autoplay playsinline hidden></video>
+      <div id="face" aria-hidden="true"></div>
+      <p id="status" role="status"></p>
+      <video id="me" autoplay playsinline muted hidden></video>
+    </div>
+    <div class="bar">
+      <button id="join" class="go">Join the interview</button>
+      <button id="micro" class="sw" aria-pressed="true" hidden></button>
+      <button id="cam" class="sw" aria-pressed="true" hidden></button>
+      <button id="sound" class="sw" aria-pressed="true" hidden></button>
+      <button id="leave" class="danger" hidden>Leave</button>
+    </div>
+    <p id="tell"></p>
+  </section>
+  <aside id="side" aria-label="About this interview"></aside>
+</div>
+<script src="room.js"></script>
+</body>
+</html>

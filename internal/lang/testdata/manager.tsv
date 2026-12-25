@@ -1,0 +1,132 @@
+tune	running	reply	2	what's goin on
+tune	running	reply	AI	Arya are you an AI agent or
+tune	running	reply	AI	you are an AI agent right
+tune	running	reply	Imran	who is on the waiting list?
+tune	running	hire=Nisha Yadav		hire Nisha
+tune	running	hire=Nisha Yadav,Fatima Gowda		Dono ko rakh lo
+tune	running	reply	Fatima	don't hire Fatima yet
+tune	pay	agree		ok fine give it
+tune	pay	refuse		nahi yaar, zyada hai
+tune	pay	reply		who is this person?
+tune	shown	start		haan bhej do
+tune	shown	request=0,Tuesday|request=2,Tuesday		no, make it Tuesday
+tune	none	request=2,Monday		Two sales staff left. I need replacements by Monday, same as last time.
+tune	none	reply		hello
+tune	running	reply		why are people saying no?
+tune	running	reply	11:00	when is Nisha's interview
+tune	running	reply		kitne logon ne jawab nahi diya?
+tune	running	reply		thanks, good work
+tune	running	reply		can you increase the salary to 25000
+tune	running	reply		did anyone cancel
+tune	running	hire=Fatima Gowda		I met Fatima, she's great, let's take her
+tune	running	reply		should I hire Nisha?
+tune	running	stop		stop everything
+tune	running	request|reply		I also need 3 delivery guys
+tune	pay	agree		theek hai de do
+tune	pay	refuse		too much, stick to 22
+tune	pay	reply		how much more is that than the usual pay?
+tune	shown	start		go ahead
+tune	shown	reply		what are the timings for this one?
+tune	shown	request=3,|request=3,Monday		actually I need three people
+tune	none	request=4,Friday		bhai 4 delivery boys chahiye friday tak
+tune	none	reply		what can you do for me?
+tune	running	reply		how's it looking
+tune	running	reply		kya chal raha hai
+tune	running	reply	Nisha	who have you found so far?
+tune	running	reply		is anyone waiting for me to do something?
+tune	running	reply		kisi ne mana kyun kiya
+tune	running	hire=Nisha Yadav		Nisha pakki, usko confirm kar do
+tune	running	hire=Nisha Yadav,Fatima Gowda		ok take both of them
+tune	running	reply		not sure about Nisha, let me meet her first
+tune	running	reply		are you a real person?
+tune	running	reply		write me a poem about cricket
+tune	pay	agree		yes that's fine
+tune	pay	agree		haan chalo de do
+tune	pay	refuse|reply		can't afford that
+tune	pay	refuse|reply		itna budget nahi hai
+tune	pay	refuse|reply		only if they work Sundays
+tune	shown	start		yes please
+tune	shown	request=1,|request=1,Monday		just one person is enough
+tune	shown	reply|request		hold on a minute
+tune	none	request=1,		need a warehouse guy urgently
+tune	none	reply		kaise ho Arya
+tune	running	reply		any update?
+tune	running	reply		aur kitna time lagega
+tune	running	reply	Fatima	interviews kab hain
+tune	running	reply		who said no?
+tune	running	reply		are these people any good?
+tune	running	reply		can you call Imran
+tune	running	reply		what happens if Nisha doesn't show up
+tune	running	reply		is Fatima better than Nisha?
+tune	running	hire=Nisha Yadav		Nisha is hired
+tune	running	hire=Fatima Gowda		Fatima ko le lo
+tune	running	reply		maybe Nisha, I'll tell you tomorrow
+tune	running	reply		tum insaan ho kya
+tune	pay	agree		approved
+tune	pay	refuse		no
+tune	pay	refuse|reply		itna nahi de sakte
+tune	pay	reply		is Ravi worth it?
+tune	shown	start		haan theek hai, bhejo
+tune	shown	request=2,Thursday|request=0,Thursday		change it to Thursday
+tune	none	request=2,Tuesday		2 delivery executives needed from Tuesday
+tune	none	request=0,		someone from sales quit today
+tune	running	more|reply		these people are shit I need something good
+tune	offered	more		yes please that would be great
+tune	running	reply	Nisha	what is the status could you say again
+tune	running	more		I need one more person for the interview tho
+tune	running	drop=Fatima Gowda		cancel Fatima
+tune	running	drop=Nisha Yadav		Nisha ko hata do
+tune	running	more		can we see a few more people
+tune	running	more		mujhe aur candidates dikhao
+tune	running	more|reply		I'm not happy with either of them
+tune	running	more		get me two more interviews
+tune	running	more=Salman Khan		I want to interview Salman as well
+tune	offered	more		haan kar do
+tune	offered	reply		no, leave it
+tune	running	drop=Nisha Yadav		Nisha is not right for us, let her go
+tune	running	drop=Fatima Gowda		please reject Fatima
+tune	running	reply		what if I cancel Nisha
+tune	running	drop=Imran Nair		take Imran off the waiting list
+tune	running	stop		we don't need anyone now, stop the search
+tune	running	reply		tell me about Salman
+tune	running	reply		who has the most experience?
+tune	running	reply		are you still messaging people?
+tune	running	reply		what did you do so far
+tune	running	hire=Nisha Yadav		Nisha is great, hire her
+held	running	drop=Fatima Gowda		Fatima won't work out, tell her no
+held	running	drop=Nisha Yadav		Nisha ko mana kar do
+held	running	more		line up a couple more people for me to meet
+held	running	more|reply		dono theek nahi lage mujhe
+held	running	reply		is Nisha still coming
+held	running	reply		I like Nisha but not Fatima
+held	offered	more		yes do it
+held	running	reply|hire=Nisha Yadav		Nisha acchi lagi
+held	running	stop		cancel the whole request
+held	running	reply		what will you do next
+tune	filled	stop		close this
+tune	filled	stop		close this out
+tune	filled	stop		stop the request
+tune	filled	reply	already hired	cancel Nisha Yadav
+tune	shown	stop		cancel it
+tune	running	reply	stop the request	close this
+held	filled	stop		ok we are done here, wrap this up
+held	filled	reply	Nisha	who did we finally hire?
+held	filled	reply	already hired	Fatima ko hata do
+held	filled	request=2,		I need 2 delivery guys now
+held	shown	stop		leave it, cancel this request
+tune	shown	request=pay 20000		no I want the salary to be 20000
+tune	shown	request=pay 20000		make it 20k
+tune	shown	request=pay 23000		give them a salary of 23000
+tune	shown	request=pay 21000		can you make the pay 21000?
+tune	running	reply|request		make the salary 20000 instead
+held	shown	request=pay 24000		actually lets pay 24000 a month
+held	shown	request=pay 20000		tankhwah 20 hajar rakho
+held	shown	request=pay 20000		yes but at 20000
+held	shown	reply		why is the pay 22000?
+tune	shown	request=shift 8 am to 5 pm		make the shift 8 to 5
+tune	shown	request=pay 21500		20 thousand is too low, make it 21500
+held	shown	request=shift 11 am to 8 pm		timing should be 11 to 8
+held	shown	request=pay 19500		22000 is too much, lets do 19500
+held	running	reply|request		change the shift to 8 to 5
+tune	shown	reply	Whitefield	can we do it in Indiranagar instead
+held	shown	reply	Whitefield	put them in the Koramangala store
