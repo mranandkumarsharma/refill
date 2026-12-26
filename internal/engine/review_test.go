@@ -3,7 +3,9 @@ package engine
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -194,4 +196,50 @@ func TestTheGroupCannotBeUsedToCheatPeople(t *testing.T) {
 
 func turnFrom(conv int, text string) world.Reply {
 	return world.Reply{ID: "new", Conv: conv, Text: text}
+}
+
+// Two servers work on the same data, each with several loops, and everybody
+// says yes at once. There is one place, so one person is told they have it.
+func TestManyYesesAtTheSameMoment(t *testing.T) {
+	s := newStage(t)
+	var path string
+	s.ok(s.e.db.QueryRow(`SELECT file FROM pragma_database_list WHERE name='main'`).Scan(&path))
+	w2, err := world.Open(filepath.Join(filepath.Dir(path), "world.db"), 1, 1)
+	s.ok(err)
+	defer w2.Close()
+	other, err := Open(path, w2, nil, 1, func() time.Time { return s.clock })
+	s.ok(err)
+	defer other.Close()
+	for conv := 1; conv <= 12; conv++ {
+		s.ok(s.e.WriteAsThem(conv, "yes"))
+	}
+	var wg sync.WaitGroup
+	for _, e := range []*Engine{s.e, other, s.e, other} {
+		wg.Go(func() {
+			// A busy database is an error to try again after, as the server does.
+			for quiet := 0; quiet < 20; {
+				if did, err := e.Step(context.Background()); !did && err == nil {
+					quiet++
+				}
+			}
+		})
+	}
+	wg.Wait()
+	s.run()
+	if n := s.count(`SELECT COUNT(*) FROM messages WHERE kind='confirm'`); n != 1 {
+		t.Errorf("%d people were told that the one place is theirs", n)
+	}
+	if n := s.count(`SELECT COUNT(*) FROM convs WHERE state='backup'`); n != 2 {
+		t.Errorf("%d on the waiting list, want 2", n)
+	}
+	// Two clicks on Hire at once, from both servers.
+	held := s.count(`SELECT conv FROM seats`)
+	for _, e := range []*Engine{s.e, other} {
+		wg.Go(func() { e.Decide(held, true) })
+	}
+	wg.Wait()
+	s.run()
+	if n := s.count(`SELECT COUNT(*) FROM messages WHERE kind='hired'`); n != 1 {
+		t.Errorf("%d people were hired for one place", n)
+	}
 }
