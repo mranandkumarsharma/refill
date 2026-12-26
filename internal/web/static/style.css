@@ -201,4 +201,5 @@ button.place span{color:var(--soft)}
 @media (max-width:1360px){main{grid-template-columns:312px minmax(500px,1fr) 332px}#middle{padding-inline:20px}}
 @media (max-width:1240px){body{height:auto}main{grid-template-columns:1fr}main>section{border:0!important}#talk,#chat{flex:none;height:380px}#middle{overflow:visible}#events{flex:none;height:200px}header{flex-wrap:wrap}}
 @media (max-width:640px){#bench{grid-template-columns:repeat(10,1fr)}.demo{flex-wrap:wrap}#job{font-size:32px}.request{flex-direction:column}}
+@media (pointer:coarse){.opts,.opts select{font-size:16px}.opts label{padding:6px 0}.opts input{width:20px;height:20px;vertical-align:-4px}#legend button{padding:8px 10px}button.name{padding:4px 0}} /* room for a finger; under 16px, a phone zooms in */
 @media (prefers-reduced-motion:reduce){*,#mic #wave i{animation:none!important;transition:none!important}}

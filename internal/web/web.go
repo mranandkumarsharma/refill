@@ -142,6 +142,11 @@ func guard(next http.Handler) http.Handler {
 			http.Error(w, "this page only", http.StatusForbidden)
 			return
 		}
+		// A picture or a sound on another site sends no Origin. Browsers say this.
+		if from := r.Header.Get("Sec-Fetch-Site"); from != "" && from != "same-origin" && from != "none" && strings.HasPrefix(r.URL.Path, "/api/") {
+			http.Error(w, "this page only", http.StatusForbidden)
+			return
+		}
 		if r.Method == "POST" && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
 			http.Error(w, "JSON only", http.StatusUnsupportedMediaType)
 			return

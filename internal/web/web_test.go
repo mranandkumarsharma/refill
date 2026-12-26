@@ -29,4 +29,14 @@ func TestOnlyThisPageMayAsk(t *testing.T) {
 			t.Errorf("%s: %d, want %d", c.name, w.Code, c.want)
 		}
 	}
+	// A picture on another site, whose address is this machine's voice.
+	for from, want := range map[string]int{"cross-site": 403, "same-site": 403, "same-origin": 200, "none": 200} {
+		r := httptest.NewRequest("GET", "/api/voice?text=hello", nil)
+		r.Host = "127.0.0.1:8790"
+		r.Header.Set("Sec-Fetch-Site", from)
+		w := httptest.NewRecorder()
+		if h.ServeHTTP(w, r); w.Code != want {
+			t.Errorf("from %s: %d, want %d", from, w.Code, want)
+		}
+	}
 }

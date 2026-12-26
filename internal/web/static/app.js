@@ -35,7 +35,12 @@ function draw(id, data, make) {
   const key = JSON.stringify(data);
   if (drawn[id] === key || (pressing && drawn[id])) return false;
   drawn[id] = key;
-  $(id).replaceChildren(...make());
+  // The keyboard stays on the button it was on, if that is still there. It must
+  // be the same one: another person's Hire button won't do.
+  const box = $(id), at = document.activeElement, same = (n) => n.value || n.textContent + "|" + (n.closest(".place,.need,.msg") || n).textContent;
+  const was = at !== box && box.contains(at) ? same(at) : "";
+  box.replaceChildren(...make());
+  if (was) [...box.querySelectorAll("button,a")].find((n) => same(n) === was)?.focus({ preventScroll: true });
   return true;
 }
 // A chat follows its newest message, unless someone has scrolled up to read.
@@ -127,6 +132,7 @@ function render(s) {
     const label = `${p.name}, ${p.role}, ${p.km} km away` + (p.state ? `: ${p.why || p.state}` : "");
     if (n.title !== label) { n.title = label; n.setAttribute("aria-label", label); }
   });
+  stops();
   if (only >= 0 && !count[only]) only = -1;
   draw("legend", [count, only], () => groups.map(([c, name], i) => count[i] ? el("button", { type: "button", ariaPressed: String(only === i), title: "Show only these", onclick: () => { only = only === i ? -1 : i; render(state); } },
     el("i", { className: c }), el("b", { textContent: count[i] }), name) : null).filter(Boolean));
@@ -144,12 +150,31 @@ function render(s) {
   draw("events", s.events, () => s.events.map((x) => el("li", {}, el("time", { textContent: clock(x.at) }), el("span", { textContent: x.text }))));
 }
 
+// The bench is one stop for the Tab key, or there would be forty between the
+// places and the chats. The arrow keys move from one person to the next.
+let stop = null;
+function stops() {
+  const all = [...$("bench").children];
+  if (!stop || stop.disabled) stop = all.find((n) => !n.disabled) || null;
+  for (const n of all) if (n.tabIndex !== (n === stop ? 0 : -1)) n.tabIndex = n === stop ? 0 : -1;
+}
+$("bench").addEventListener("focusin", (e) => { if (e.target !== stop) { stop = e.target; stops(); } });
+$("bench").onkeydown = (e) => {
+  const all = [...$("bench").children], i = all.indexOf(e.target), w = getComputedStyle($("bench")).gridTemplateColumns.split(" ").length;
+  const row = (n) => Math.floor(n / w), far = (n) => Math.abs(row(n) - row(i)) * w * 2 + Math.abs(n % w - i % w);
+  const pick = { ArrowLeft: [(n) => n < i, (n) => i - n], ArrowRight: [(n) => n > i, (n) => n - i], ArrowUp: [(n) => row(n) < row(i), far], ArrowDown: [(n) => row(n) > row(i), far] }[e.key];
+  if (!pick || i < 0) return;
+  e.preventDefault();
+  const next = all.map((_, n) => n).filter((n) => !all[n].disabled && pick[0](n)).sort((a, b) => pick[1](a) - pick[1](b))[0];
+  if (next !== undefined) all[next].focus();
+};
+
 const tab = () => document.querySelector("#tabs input:checked").value;
 
 // One line a person, the newest first. Those who want the manager stay on top.
 function inbox(s) {
   const reading = new Set(s.unread.map((m) => m.conv));
-  draw("chat", ["private", s.inbox, [...reading]], () => s.inbox.length ? s.inbox.map((m) => el("button", { type: "button", className: "line" + (m.state === "for_you" ? " you" : ""), onclick: () => show(m.conv) },
+  draw("chat", ["private", s.inbox, [...reading]], () => s.inbox.length ? s.inbox.map((m) => el("button", { type: "button", className: "line" + (m.state === "for_you" ? " you" : ""), value: m.conv, onclick: () => show(m.conv) },
     face(m.name, m.state), el("b", { textContent: m.name }), el("em", { textContent: (groups[look(m.state)[1]] || ["", ""])[1] }),
     el("span", { className: "last", textContent: reading.has(m.conv) ? "Arya is reading their reply…" : (m.dir === "in" ? "" : m.kind === "manager" ? "You: " : "Arya: ") + m.text })))
     : [el("p", { className: "empty", textContent: "Each person Arya messages gets a private chat with her here." })]);
@@ -212,7 +237,7 @@ function composer(p) {
     $("words").value = "";
     $("them").textContent = first;
     document.querySelector(`#write [value=${p.state === "for_you" ? "you" : "them"}]`).checked = true;
-    $("words").focus();
+    if (matchMedia("(pointer: fine)").matches) $("words").focus({ preventScroll: true }); // on a phone the keyboard would cover the chat
   }
   const you = asManager();
   $("words").disabled = $("write").querySelector("button").disabled = over;
@@ -223,7 +248,9 @@ function composer(p) {
       : `You are playing ${first} now. Try Hindi, a question or a trick.`;
 }
 const asManager = () => document.querySelector("#write [name=as]:checked").value === "you";
+let opener = null;
 function show(conv) {
+  if (conv) opener = document.activeElement;
   open = conv;
   $("person").hidden = $("write").hidden = !conv;
   $("tabs").hidden = !!conv;
@@ -233,8 +260,18 @@ function show(conv) {
   $("chat").replaceChildren();
   if (state) render(state);
   if (!conv && tab() === "private") $("chat").scrollTop = 0;
+  if (conv && matchMedia("(max-width: 1240px)").matches) $("right").scrollIntoView(); // the chats are further down there
   chat().catch(() => {});
 }
+
+// Back goes to where they came from, so the keyboard doesn't start again from the top.
+function back() {
+  const was = String(open);
+  show(0);
+  const line = [...document.querySelectorAll("#chat .line")].find((n) => n.value === was);
+  (line || ($("bench").contains(opener) ? opener : document.querySelector("#tabs input:checked"))).focus();
+}
+addEventListener("keydown", (e) => { if (e.key === "Escape" && open && !e.isComposing) back(); });
 
 let busy = false;
 async function tick() {
@@ -289,7 +326,7 @@ $("cancel").onclick = () => act("cancel-one");
 $("kill").onclick = () => { killed = true; act("kill"); };
 $("stop").onclick = () => act("stop");
 $("reset").onclick = () => { if (confirm("Clear this demo and start with a fresh bench?")) { drawn = {}; only = -1; show(0); act("reset"); } };
-$("back").onclick = () => show(0);
+$("back").onclick = back;
 
 // Arya's voice is made on this Mac by the server, so nothing she says leaves
 // it. If that voice isn't installed, the browser's own stands in.
