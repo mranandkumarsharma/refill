@@ -50,6 +50,9 @@ first, at the same time.
 | It tells the manager something untrue | It is given the facts from the database. An answer with a figure that isn't in them, or that claims something was done, is replaced with the plain status. A misspelt name is put right |
 | It rejects the wrong person | A no can't be taken back, so it needs a plain word ("cancel") and a name. "Don't hire Asha yet" isn't one. Otherwise Arya asks |
 | It says it is doing something it isn't | Sentences like "I'll keep looking" are cut from replies. Only an action does anything |
+| A stray "no" costs someone their place ("No questions, see you Monday") | Read by the rules alone, only a plain no or "I can't come" gives a place back. Otherwise she says it is still theirs, and how to cancel |
+| "Ok, let me think" is taken for a yes | A yes with a word of doubt in it is not a yes. They are told to take their time, or asked again |
+| Someone talks it into cheating the others | In the group, an answer about fees, bank details, links or a cancelled job is thrown away. This is a list of words, so it is not complete. What candidates write reaches it on one line, so it can't pass for the manager's words |
 | It tells the group something private | In the group it is given the job and what was said there, and nothing from the private chats |
 | It is slow | It reads in its own loop, so decisions never wait for it |
 | It is down | The rules take over, and unclear replies go to the manager |
@@ -88,11 +91,13 @@ This is the outbox pattern. It is well known; I didn't invent it.
     one, restarts, and checks that the ending is the same.
 -   Another test runs 60 requests with random crashes, 2,204 in all.
 -   Another sends real `SIGKILL`s to the real program, eight times.
+-   In another, twelve people say yes to one place at the same moment, with two
+    servers working on the same data. One of them gets it.
 -   After every step, a check looks at what people were **told**, from the
     outside: never more promises than places, nobody invited twice.
 -   I broke the engine on purpose in three ways, and the tests caught each one.
 
-(826 and 2,204 are for the version and scenario tested on 25 December 2026.)
+(826 and 2,204 are for the version and scenario tested on 26 December 2026.)
 
 ## How good is the model?
 
@@ -109,7 +114,9 @@ group messages labelled by hand:
 | **Group messages kept back** | **15 of 16** | **10 of 16** |
 | Gave a place to someone who hadn't said yes | 0 | 0 |
 
-It takes about 2 seconds a reply, two at a time. These are small sets, and
+These were measured on 25 December. The rules have changed since. The changes
+don't touch these messages: whatever the model answers, all of them are read as
+before. It takes about 2 seconds a reply, two at a time. These are small sets, and
 the messages were written for the test, not taken from real people.
 
 ## Against calling down the list
@@ -162,6 +169,13 @@ reply times and the length of a call are all assumptions. The honest claim is
     people, and a candidate's "25 km" as a demand for 25,000. Now the job, the
     number, the day, the shift and the pay can all change until the manager
     says yes, and she shows the new terms each time.
+
+9.  **Twenty people by tomorrow stopped everything.** A day had 16 interview times.
+    After that, two people ended up with the same empty one. The database refused,
+    as it should, and the engine tried the same step again for ever. Nobody else's
+    reply was read. It could also book a time that had already gone by. No test had
+    filled more than two places. Now there is always another time, and a test asks
+    for 20 people and 10 extra interviews, at five times of the day.
 
 ## What it does not do
 
