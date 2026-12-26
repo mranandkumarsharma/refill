@@ -46,6 +46,10 @@ var (
 	comma  = regexp.MustCompile(`(\d),(\d)`)
 	amount = regexp.MustCompile(`\b(\d{4,6})\b|\b(\d{1,3})\s*(?:k\b|hazaar|hazar|hajaar|hajar|thousand|हज़ार|हजार)`)
 	punct  = regexp.MustCompile(`[^\p{L}\p{M}\p{N}']+`)
+	// With one of these, a "yes" or "ok" isn't a yes to the job yet.
+	hesitant = regexp.MustCompile(`\b(let me|think|thinking|tell you|get back to you|later|maybe|perhaps|not sure|ask (?:my|at)|soch|sochke|sochna|pooch|puch|poochh|batata|batati|bataunga|bataungi|shayad)\b|सोच|पूछ|बताऊ|शायद`)
+	keepIt   = regexp.MustCompile(`\b(don't|dont|do not|not|never|mat|nahi) (?:\w+ )?cancel\b|\bcancel (?:mat|na|nahi)\b`)
+	flatNo   = regexp.MustCompile(`^ (?:(?:no|nahi|nahin|नहीं|not interested|already working|already got|job|mil gayi|hai|sorry|sir|madam|ma'am|ji|bhai|thanks|thank you|please|abhi|any more|anymore) )+$`)
 )
 
 func clean(s string) string {
@@ -79,7 +83,7 @@ func Amount(s string) int {
 
 // signals says whether a reply has any word for yes, and any for no.
 func signals(s string) (yes, no bool) {
-	for _, polite := range []string{" no problem ", " koi baat nahi ", " koi problem nahi ", " koi dikkat nahi "} {
+	for _, polite := range []string{" no problem ", " koi baat nahi ", " koi problem nahi ", " koi dikkat nahi ", " ha ha "} {
 		s = strings.ReplaceAll(s, polite, " ")
 	}
 	no = has(s, "no", "not interested", "nahi", "nahin", "already working", "already got", "mil gayi", "नहीं")
@@ -90,19 +94,22 @@ func signals(s string) (yes, no bool) {
 	return
 }
 
+// mostPay is the highest monthly pay a figure is taken for.
+const mostPay = 200000
+
 // ReplyByRules reads plain replies. Mixed signals are Unclear, never a guess.
 func ReplyByRules(text string, offered int) Reply {
 	s := clean(text)
 	r := Reply{Intent: Unclear, By: "rules"}
-	if has(s, "cancel", "can't come", "cannot come", "can't make it", "nahi aa paunga", "nahi aa paungi", "nahi aa sakta", "nahi aa sakti", "nahi aa sakte", "nahi ho payega") {
+	asks := strings.Contains(text, "?")
+	if has(s, "cancel") && !asks && !keepIt.MatchString(s) || has(s, "can't come", "cannot come", "can't make it", "nahi aa paunga", "nahi aa paungi", "nahi aa sakta", "nahi aa sakti", "nahi aa sakte", "nahi ho payega") {
 		r.Intent = Cancel
 		return r
 	}
-	if n := Amount(text); n > offered {
+	if n := Amount(text); n > offered && n <= mostPay { // more than that is a PIN code or a phone number
 		r.Intent, r.Pay = AskPay, n
 		return r
 	}
-	asks := strings.Contains(text, "?")
 	for topic, words := range map[string][]string{
 		"pay":      {"salary", "pay", "kitna", "paisa", "in hand"},
 		"shift":    {"shift", "timing", "timings", "time", "kab"},
@@ -120,6 +127,8 @@ func ReplyByRules(text string, offered int) Reply {
 	yes, no := signals(s)
 	switch {
 	case asks || yes == no: // a question we don't know, both, or neither
+	case yes && hesitant.MatchString(s):
+		r.Intent = Later
 	case yes:
 		r.Intent = Yes
 	case no:

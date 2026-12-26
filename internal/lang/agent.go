@@ -21,6 +21,9 @@ type Line struct {
 	Text string
 }
 
+// agreed means they have an interview or the job.
+func (t Turn) agreed() bool { return t.State == "held" || t.State == "extra" || t.State == "hired" }
+
 func (t Turn) last() string {
 	if len(t.History) == 0 {
 		return ""
@@ -56,14 +59,29 @@ func Read(ctx context.Context, m Model, t Turn) Reply {
 func read(ctx context.Context, m Model, t Turn) Reply {
 	rules := ReplyByRules(t.last(), t.Facts.Pay)
 	if m == nil {
-		return rules
+		return t.careful(rules)
 	}
 	got, err := m.Act(ctx, t)
 	if err != nil {
-		return rules
+		return t.careful(rules)
 	}
 	got.By = m.Name()
-	return check(got, rules, t)
+	if got = check(got, rules, t); got.By == "rules" {
+		return t.careful(got)
+	}
+	return got
+}
+
+// careful is for someone who has an interview or the job, when only the rules
+// have read their words. "No questions, see you Monday" and "please don't
+// cancel" don't give a place back. She says it is still theirs, and how to
+// cancel, so neither a stray "no" nor a real one is lost.
+func (t Turn) careful(r Reply) Reply {
+	s := clean(t.last())
+	if t.agreed() && (r.Intent == No && !flatNo.MatchString(s) || r.Intent == Unclear && has(s, "cancel", "cancelled")) {
+		r.Intent, r.Topics = Unclear, []string{map[bool]string{true: "still_hired", false: "still_on"}[t.State == "hired"]}
+	}
+	return r
 }
 
 // dontKnow is how Arya says so, in the language of their message.
@@ -97,15 +115,15 @@ func check(got, rules Reply, t Turn) Reply {
 			return rules
 		}
 		// A place is never given on a reply the rules read as something else.
-		if rules.Intent == No || rules.Intent == Cancel || rules.Intent == AskPay {
+		if rules.Intent == No || rules.Intent == Cancel || rules.Intent == AskPay || rules.Intent == Later {
 			return again
 		}
 	case No, Cancel:
 		// Don't lose someone over a misreading: with a yes in it, ask again.
-		if yes, no := signals(clean(t.last())); yes && !no {
+		if yes, no := signals(clean(t.last())); yes && !no || keepIt.MatchString(clean(t.last())) {
 			return again
 		}
-		if t.State == "held" || t.State == "extra" || t.State == "hired" {
+		if t.agreed() {
 			got.Intent = Cancel
 		}
 	case AskPay:
@@ -114,7 +132,7 @@ func check(got, rules Reply, t Turn) Reply {
 		if rules.Intent == AskPay && !wrote(t.last(), got.Pay) {
 			got.Pay = rules.Pay
 		}
-		if got.Pay <= t.Facts.Pay || got.Pay > 200000 {
+		if got.Pay <= t.Facts.Pay || got.Pay > mostPay {
 			return again
 		}
 	case Question, Unclear, Later, HandOver:

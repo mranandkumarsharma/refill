@@ -3,6 +3,7 @@ package lang
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 )
 
@@ -38,6 +39,10 @@ func (t GroupTurn) earlier() string {
 	return strings.TrimSpace(b.String())
 }
 
+// notHers are things that no answer about the job needs. A candidate could talk
+// the model into one of them, and everyone would read it in Arya's name.
+var notHers = regexp.MustCompile(`(?i)\b(fees?|deposit|advance|upi|paytm|phonepe|gpay|google pay|bank|account|otp|password|aadhaa?r|pan card|jama|transfer|cancel\w*|www)\b|https?:|@|\b[a-z0-9-]+\.(?:com|in|co|org|net|app|io|me|ly)\b`)
+
 func ReadGroup(ctx context.Context, m Model, t GroupTurn) GroupReply {
 	rules := ReplyByRules(t.Text, t.Facts.Pay)
 	plain := GroupReply{Do: "leave", By: "rules"}
@@ -63,7 +68,7 @@ func ReadGroup(ctx context.Context, m Model, t GroupTurn) GroupReply {
 	}
 	switch got.Do {
 	case "answer":
-		if !Safe(got.Message, t.Facts) {
+		if !Safe(got.Message, t.Facts) || notHers.MatchString(got.Message) {
 			got.Message, got.Topics = "", rules.Topics
 			if len(got.Topics) == 0 {
 				got.Do = "manager"

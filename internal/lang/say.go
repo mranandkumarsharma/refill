@@ -100,6 +100,10 @@ func Say(lang, kind string, f Facts) string {
 				a = append(a, pick("The store is in "+f.Area+".", "Store "+f.Area+" mein hai."))
 			case "link":
 				a = append(a, pick("Your interview is a video call on "+f.Interview+". Join here: "+f.Room, "Aapka interview video call par hai, "+f.Interview+". Yahan se join karein: "+f.Room))
+			case "still_on":
+				a = append(a, pick("Your interview is still on: a video call on "+f.Interview+". If you can't come, just write \"cancel\".", "Aapka interview pakka hai: video call, "+f.Interview+". Na aa payein toh bas \"cancel\" likh dijiye."))
+			case "still_hired":
+				a = append(a, pick("You still have the job, from "+f.Start+". If you can't start, just write \"cancel\".", "Aapki job pakki hai, "+f.Start+" se. Na aa payein toh bas \"cancel\" likh dijiye."))
 			case "ai":
 				a = append(a, pick("I'm an AI. The store manager decides who is hired.", "Main AI hoon. Kisko lena hai, yeh store manager decide karte hain."))
 			}
