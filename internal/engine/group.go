@@ -25,10 +25,15 @@ func (t *tx) post(refill int, who, kind, text, by string, to int64) {
 	t.do(`INSERT INTO posts(refill,who,kind,text,key,reply_to,sent,at,by) VALUES(?,?,?,?,?,?,0,?,?)`, refill, who, kind, text, fmt.Sprintf("g%d-%d", refill, n+1), to, t.at, by)
 }
 
-// openGroup says hello once, when the first people have been messaged.
+// line keeps someone's words on one line. The model is given its facts, and
+// who said what, a line at a time, so a new line could pass for one of those.
+func line(s string) string { return strings.Join(strings.Fields(s), " ") }
+
+// openGroup says hello when the first people have been messaged, and again if
+// the group had closed and the search goes on.
 func (t *tx) openGroup(r refill) {
-	var n int
-	if t.get(&n, `SELECT COUNT(*) FROM posts WHERE refill=?`, r.id); n == 0 {
+	var last string
+	if t.get(&last, `SELECT kind FROM posts WHERE refill=? AND kind IN ('open','close') ORDER BY id DESC LIMIT 1`, r.id); last != "open" {
 		t.post(r.id, "arya", "open", fmt.Sprintf("Hello everyone, I'm Arya, an AI assistant for the store. Ask about the %s job here, and we can all read the answer. Pay, places and interviews are private, so those stay in your own chat.", r.role), "", 0)
 	}
 }
@@ -146,7 +151,7 @@ func (e *Engine) groupTurn(m world.Reply) (out lang.GroupTurn, err error) {
 		r, _ := t.refill(`id=?`, c.refill)
 		out = lang.GroupTurn{Facts: groupFacts(r), Lang: c.lang, Text: m.Text}
 		for _, s := range t.list(`SELECT x FROM (SELECT p.id,CASE p.who WHEN 'arya' THEN 'a'||p.text WHEN 'manager' THEN 'tStore manager: '||p.text ELSE 't'||c.name||': '||p.text END x FROM posts p LEFT JOIN convs v ON v.id=p.conv LEFT JOIN candidates c ON c.id=v.person WHERE p.refill=? AND p.key<>? ORDER BY p.id DESC LIMIT 6) ORDER BY id`, r.id, m.ID) {
-			out.History = append(out.History, lang.Line{Them: s[0] == 't', Text: s[1:]})
+			out.History = append(out.History, lang.Line{Them: s[0] == 't', Text: line(s[1:])})
 		}
 		return nil
 	})

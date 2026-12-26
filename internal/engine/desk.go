@@ -93,7 +93,7 @@ func (t *tx) desk(asked int) lang.Desk {
 			add("From their resumes. %s.", strings.Join(w, ". "))
 		}
 		if w := t.list(`SELECT '"'||substr(replace(p.text,'"',''),1,70)||'"' FROM posts p WHERE p.refill=? AND p.who='them' AND p.kind IN ('answer','manager') ORDER BY p.id DESC LIMIT 4`, r.id); len(w) > 0 {
-			add("There is a group chat with everyone who was messaged. The manager can write in it under Everyone. Questions asked there: %s.", strings.Join(w, ", "))
+			add("There is a group chat with everyone who was messaged. The manager can write in it under Everyone. Questions asked there: %s.", line(strings.Join(w, ", ")))
 		}
 		add("%d people were messaged: %d still to answer, %d said no, %d never replied.", all, open, no, silent)
 		if w := t.list(`SELECT c.name FROM convs v JOIN candidates c ON c.id=v.person WHERE v.refill=? AND v.state='backup' ORDER BY v.since,v.id`, r.id); len(w) > 0 {
@@ -106,7 +106,7 @@ func (t *tx) desk(asked int) lang.Desk {
 			add("%s.", strings.Join(w, ". "))
 		}
 		if w := t.list(`SELECT '"'||substr(replace(m.text,'"',''),1,70)||'"' FROM messages m JOIN convs v ON v.id=m.conv WHERE v.refill=? AND v.state='no' AND m.dir='in' AND m.kind IN ('no','ask_pay') GROUP BY m.text ORDER BY COUNT(*) DESC, MAX(m.id) DESC LIMIT 8`, r.id); len(w) > 0 {
-			add("What people who said no wrote: %s.", strings.Join(w, ", "))
+			add("What people who said no wrote: %s.", line(strings.Join(w, ", ")))
 		}
 	}
 	for _, s := range t.list(`SELECT c.name||' asks for '||a.pay||' rupees a month, which is '||(a.pay-r.pay)||' more than the job pays' FROM approvals a JOIN convs v ON v.id=a.conv JOIN refills r ON r.id=v.refill JOIN candidates c ON c.id=v.person WHERE a.status='pending'`) {

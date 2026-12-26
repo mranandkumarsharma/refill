@@ -420,7 +420,7 @@ func (e *Engine) apply(t *tx, id int, text string, in lang.Reply) {
 			t.tell("%s can't start after all. Tell me when you want me to look for someone else.", c.name)
 		}
 	} else if r.status != "running" {
-		if c.state == "hired" && in.Intent == lang.Question {
+		if c.state == "hired" && (in.Intent == lang.Question || in.Intent == lang.Unclear && len(in.Topics) > 0) {
 			e.answer(t, r, c, "info", in)
 		}
 		return
@@ -521,7 +521,7 @@ func (e *Engine) apply(t *tx, id int, text string, in lang.Reply) {
 		}
 	case lang.Unclear:
 		if !talking {
-			if in.Message != "" && c.state != "for_you" {
+			if (in.Message != "" || len(in.Topics) > 0) && c.state != "for_you" {
 				e.answer(t, r, c, "info", in)
 			}
 			return
@@ -604,22 +604,34 @@ func (e *Engine) slot(t *tx, r refill) string {
 // day drops the year from a stored date.
 func day(s string) string { return s[:max(0, strings.LastIndex(s, " "))] }
 
+// slots are the times an interview can be, best first: on the hour before the
+// day they start, then closer together, then later. None is less than half an
+// hour away. There are always more of them than people, because running out
+// would stop everything else too.
 func (e *Engine) slots(r refill) (out []string) {
-	start, err := time.ParseInLocation("Mon 2 Jan 2006", r.start_, e.now().Location())
-	d := e.now().AddDate(0, 0, 1)
-	if err != nil || !d.Before(start) {
-		d = e.now()
-		start = d.Add(time.Minute)
+	soonest := e.now().Add(30 * time.Minute)
+	on := func(d time.Time, h, m int) time.Time {
+		return time.Date(d.Year(), d.Month(), d.Day(), h, m, 0, 0, d.Location())
 	}
-	for ; d.Before(start); d = d.AddDate(0, 0, 1) {
-		for h := 11; h <= 18; h++ {
-			out = append(out, fmt.Sprintf("%s, %d:00", d.Format("Mon 2 Jan"), h))
+	add := func(from, to time.Time, mins ...int) {
+		for _, m := range mins {
+			for d := from; d.Before(to); d = d.AddDate(0, 0, 1) {
+				for h := 11; h <= 18; h++ {
+					if at := on(d, h, m); !at.Before(soonest) {
+						out = append(out, at.Format("Mon 2 Jan, 15:04"))
+					}
+				}
+			}
 		}
 	}
-	// More people than hours: half past, as long as needed.
-	for i := len(out) - 1; i >= 0; i-- {
-		out = append(out, out[i][:len(out[i])-2]+"30")
+	today := on(e.now(), 0, 0)
+	from := today.AddDate(0, 0, 1)
+	to, err := time.ParseInLocation("Mon 2 Jan 2006", r.start_, e.now().Location())
+	if err != nil || !from.Before(to) { // they start tomorrow, so it has to be today
+		from, to = today, from
 	}
+	add(from, to, 0, 30, 15, 45)
+	add(to, to.AddDate(0, 0, 7), 0, 30)
 	return
 }
 
@@ -773,7 +785,7 @@ ORDER BY km,id LIMIT ?`, r.id, r.pay, t.at, t.at+4*hour/e.scale, r.role, r.shift
 }
 
 func (e *Engine) finish(t *tx, r refill, status string) {
-	rows, err := t.Query(`SELECT id FROM convs WHERE refill=? AND (state IN ('asked','offered','backup','extra','wants_more','approval') OR (state='held' AND ?<>'filled'))`, r.id, status)
+	rows, err := t.Query(`SELECT id FROM convs WHERE refill=? AND (state IN ('asked','offered','backup','extra','wants_more','approval','for_you') OR (state='held' AND ?<>'filled'))`, r.id, status)
 	if err != nil {
 		t.err = err
 		return
@@ -1036,6 +1048,14 @@ func (e *Engine) request(t *tx, r refill, ok bool, c lang.Command) {
 	t.get(&shown, `SELECT asked FROM refills WHERE id=?`, r.id)
 	was := r
 	r, _ = t.refill(active)
+	late := false
+	if start, err := time.ParseInLocation("Mon 2 Jan 2006", r.start_, e.now().Location()); err == nil && !start.After(e.now()) {
+		if d, ok := lang.Date(r.day, e.now()); ok { // the day went by while the terms were on the screen
+			late = shown == 1
+			t.do(`UPDATE refills SET start=? WHERE id=?`, d.Format("Mon 2 Jan 2006"), r.id)
+			r, _ = t.refill(active)
+		}
+	}
 	switch {
 	case shown == 1 && c.Pay > 0 && (c.Pay < 5000 || c.Pay > 200000):
 		t.tell("Tell me the full pay for a month, like \"make the pay 22000\". It is %s now.", lang.Rupees(r.pay))
@@ -1045,6 +1065,8 @@ func (e *Engine) request(t *tx, r refill, ok bool, c lang.Command) {
 		t.tell("How many people do you need?")
 	case r.day == "":
 		t.tell("Which day should they start?")
+	case late:
+		t.tell("The start day we had has passed, so it's now %s: %d × %s in %s, %s, %s a month. Shall I message your bench?", day(r.start_), r.openings, r.role, r.area, r.shift, lang.Rupees(r.pay))
 	case c.Do == "start" && shown == 1:
 		for i := 1; i <= r.openings; i++ {
 			t.do(`INSERT INTO seats(refill,n) VALUES(?,?)`, r.id, i)

@@ -36,7 +36,9 @@ func (e *Engine) rows(q string, a ...any) ([]Row, error) {
 func (e *Engine) View() (Row, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	const latest = `(SELECT MAX(id) FROM refills)`
+	// The one being worked on, or else the newest. An older one runs again when
+	// someone hired for it can't start.
+	const latest = `(SELECT COALESCE((SELECT id FROM refills WHERE ` + active + `),MAX(id)) FROM refills)`
 	out := Row{"model": "rules only"}
 	if e.model != nil {
 		out["model"] = e.model.Name() + ", checked by rules"
